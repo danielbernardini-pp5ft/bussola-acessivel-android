@@ -1,0 +1,28 @@
+# Gradle / Android
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Assinatura e credenciais — NUNCA versionar
+keystore.properties
+*.jks
+*.keystore
+signing/
+secrets/
+
+# Relatórios locais
+evidence/
+
+# Sistema
+.DS_Store
+Thumbs.db

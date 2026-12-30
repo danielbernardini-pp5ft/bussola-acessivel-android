@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-lint-build:
+    name: Testes, lint e builds (debug e release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar pacotes do Android SDK
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Tornar o Gradle Wrapper executável
+        run: chmod +x ./gradlew
+
+      - name: Testes unitários (JVM)
+        run: ./gradlew testDebugUnitTest --console=plain --stacktrace
+
+      - name: Lint
+        run: ./gradlew lintDebug --console=plain --stacktrace
+
+      - name: Build debug
+        run: ./gradlew assembleDebug --console=plain --stacktrace
+
+      - name: Build release (sem assinatura quando não há segredos)
+        run: ./gradlew assembleRelease --console=plain --stacktrace
+
+      - name: Publicar relatórios e APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-resultados
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.txt
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+            app/build/test-results/testDebugUnitTest/**
+
+  instrumented-info:
+    name: Testes instrumentados (informativo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Aviso
+        run: |
+          echo "Os testes instrumentados (connectedDebugAndroidTest) incluem verificações de acessibilidade (ATF) sobre a árvore real da janela e foram executados em aparelho físico (POCO F2 Pro, Android 12)."
+          echo "Veja docs/TESTING.md para o procedimento local."
