@@ -90,10 +90,18 @@ O GitHub mascara os valores nos logs; nunca cole senhas em issues, commits ou me
 
 Alternativa local (se o workflow não for usado): `gh release create v1.0.0 dist/bussola-acessivel-1.0.0.apk dist/SHA256SUMS.txt --title "Bússola Acessível 1.0.0" --notes-file release-notes.md`.
 
-## Checklist antes de tornar o repositório público
+## Estado da publicação (30/12/2026)
 
-- [ ] Nenhum `.jks`, senha, `keystore.properties`, `local.properties` ou evidência local no histórico (`git log --all --stat`).
-- [ ] `gh repo view` confirma a visibilidade; o usuário autorizou torná-lo público.
-- [ ] Segredos de assinatura configurados antes de criar a primeira tag.
-- [ ] README, licença, documentação e CHANGELOG revisados.
-- [ ] Release publicada com APK assinado e `SHA256SUMS.txt`.
+- Repositório público: <https://github.com/danielbernardini-pp5ft/bussola-acessivel-android> (main com commits `acba7c9` → `f53bfad`; tag `v1.0.0`).
+- Segredos configurados: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` (`bussola-release`), `SIGNING_KEY_PASSWORD`.
+- Nenhum `.jks`, senha, `keystore.properties`, `local.properties` ou `evidence/` no histórico (verificado com `git log --all --stat` e `git ls-files`).
+- Workflow `Release` (run 52816903432, tag `v1.0.0`): **sucesso** — testes unitários, lint, APK release assinado, `apksigner verify` e publicação.
+- Release `v1.0.0`: <https://github.com/danielbernardini-pp5ft/bussola-acessivel-android/releases/tag/v1.0.0> com `bussola-acessivel-1.0.0.apk` (1.442.323 bytes; SHA-256 `8e38411facde4beaa129f30e668fac7817e6aafd51cabb6971f1d2faccb0b941`) e `SHA256SUMS.txt` (hash confere com o APK baixado). O APK do CI verifica com `apksigner` (esquema v2) e usa o mesmo certificado `49c3b25fb51191c8702a13396d0a0120b21ba6e5075b036edffe5319e19670c5`.
+- O CI (`.github/workflows/ci.yml`) usa o Android SDK pré-instalado no runner `ubuntu-latest` (localiza o `sdkmanager` em `cmdline-tools/*/bin`), porque `android-actions/setup-android@v3` falhava ao tentar instalar o pacote `tools` (descontinuado).
+- O APK gerado pelo CI difere em bytes do gerado localmente (1.442.323 × 1.442.314 bytes), por isso o SHA-256 publicado é o do artefato do CI; o atualizador lê o hash de `SHA256SUMS.txt` da própria release.
+
+### Observações de manutenção
+
+- Se a tag precisar ser recriada (por exemplo, após corrigir o workflow), mova-a (`git tag -f -a v1.0.0 -m ...` e `git push -f origin v1.0.0`) e confirme que o novo run do workflow `Release` venceu.
+- Não reutilize a mesma tag para builds diferentes em produção: publique `v1.0.1`, `v1.0.2` etc. O atualizador só aceita versão maior.
+- O artefato gerado no CI precisa ser assinado com a keystore dos segredos; se os segredos estiverem ausentes, o workflow falha antes de gerar o APK (não publica APK inválido).
